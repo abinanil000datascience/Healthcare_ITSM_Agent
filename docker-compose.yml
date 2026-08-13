@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  pgvector-db:
+    image: ankane/pgvector:latest # This image comes with PostgreSQL and pgvector pre-installed
+    container_name: itsm_vector_db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: securepassword123
+      POSTGRES_DB: itsm_database
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata: # This ensures your data isn't deleted if the container restarts
