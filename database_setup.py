@@ -1,54 +1,68 @@
-from sqlalchemy import create_engine, Column, Integer, String, Text, Computed, text
+import sys
+from sqlalchemy import Column, Computed, Index, Integer, String, Text, create_engine, text
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import declarative_base, sessionmaker
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Index
 
-# 1. Connect to our Dockerized PostgreSQL database
-DATABASE_URL = "postgresql+psycopg2://admin:securepassword123@localhost:5432/itsm_database"
-engine = create_engine(DATABASE_URL)
-SessionLocal = sessionmaker(bind=engine)
+from config import settings
+
+engine = create_engine(settings.database_url, pool_pre_ping=True)
+SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 Base = declarative_base()
 
-# 2. Define the Table Schema
+
 class ITSMTicket(Base):
     __tablename__ = "historical_tickets"
 
     id = Column(Integer, primary_key=True, index=True)
-    error_code = Column(String(50), index=True) # E.g., "503 Service Unavailable"
+    error_code = Column(String(50), index=True, nullable=False)
     incident_description = Column(Text, nullable=False)
     resolution = Column(Text, nullable=False)
-    
-    # 3. The Vector Column (Stores the mathematical meaning of the ticket)
-    # We use 4096 dimensions because standard Llama-3/Embedding models use this size.
-    embedding = Column(Vector(384)) 
 
-    # 4. The Lexical Column (For exact keyword searches like BM25)
-    # This automatically converts the text into searchable keywords (tsvector).
+    # 384-dim dense vector for semantic search (all-MiniLM-L6-v2)
+    embedding = Column(Vector(384), nullable=False)
+
+    # Stored generated TSVECTOR column for PostgreSQL full-text search
     text_search_vector = Column(
-        Text, 
-        Computed("to_tsvector('english', incident_description || ' ' || resolution)"),
-        index=True
+        TSVECTOR,
+        Computed(
+            "to_tsvector('english', coalesce(error_code, '') || ' ' || "
+            "incident_description || ' ' || resolution)",
+            persisted=True,
+        ),
     )
 
-# 5. Create the HNSW Index for ultra-fast vector searching
-# HNSW is vastly superior to standard IVF or Linear search for large-scale data.
+
+# 1. HNSW index for fast approximate cosine similarity search
 Index(
-    'hnsw_index',
+    "hnsw_embedding_idx",
     ITSMTicket.embedding,
-    postgresql_using='hnsw',
-    postgresql_with={'m': 16, 'ef_construction': 64},
-    postgresql_ops={'embedding': 'vector_cosine_ops'} # We use Cosine Similarity for the math
+    postgresql_using="hnsw",
+    postgresql_with={"m": 16, "ef_construction": 64},
+    postgresql_ops={"embedding": "vector_cosine_ops"},
 )
 
-# 6. Execute the table creation in the database
-if __name__ == "__main__":
+# 2. GIN index for fast full-text keyword search
+Index(
+    "gin_text_search_idx",
+    ITSMTicket.text_search_vector,
+    postgresql_using="gin",
+)
+
+
+def init_db(reset: bool = False) -> None:
     with engine.connect() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
-        conn.commit() 
-        
-    # We must DROP the broken table from the previous failed run first!
-    Base.metadata.drop_all(bind=engine)
-    
-    # NOW we create the fresh, correctly sized table
+        conn.commit()
+
+    if reset:
+        Base.metadata.drop_all(bind=engine)
+        print("Dropped existing tables.")
+
     Base.metadata.create_all(bind=engine)
-    print("Hybrid Database Schema successfully created with HNSW Indexing!")
+    print("Database schema ready: HNSW + GIN indexes created.")
+
+
+if __name__ == "__main__":
+    should_reset = "--reset" in sys.argv
+    init_db(reset=should_reset)

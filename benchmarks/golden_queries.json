@@ -1,0 +1,82 @@
+[
+  {
+    "query": "Mirth Connect rejects ADT^A08 HL7 message ERR_HL7_9042 malformed PID-3",
+    "expected_error_code": "ERR_HL7_9042"
+  },
+  {
+    "query": "Error PGB_POOL_503X 503 on /api/v1/patient/sync PgBouncer saturated",
+    "expected_error_code": "PGB_POOL_503X"
+  },
+  {
+    "query": "CT scan C-STORE aborted on Orthanc PACS DICOM_PACS_418",
+    "expected_error_code": "DICOM_PACS_418"
+  },
+  {
+    "query": "FHIR_AUTH_401K SMART on FHIR OAuth token 401 invalid_client",
+    "expected_error_code": "FHIR_AUTH_401K"
+  },
+  {
+    "query": "Genomic FASTQ worker exit code 137 OOM during variant calling DNA_SEQ_OOM9",
+    "expected_error_code": "DNA_SEQ_OOM9"
+  },
+  {
+    "query": "Lab PDF upload AccessDenied KMS error LAB_S3_403Z",
+    "expected_error_code": "LAB_S3_403Z"
+  },
+  {
+    "query": "Deadlock on patient_encounters during billing reconciliation EHR_LOCK_4001",
+    "expected_error_code": "EHR_LOCK_4001"
+  },
+  {
+    "query": "lab-results-ingestor Kafka consumer lag 50000 partition 3 KAFKA_LAG_882",
+    "expected_error_code": "KAFKA_LAG_882"
+  },
+  {
+    "query": "Redis OOM command not allowed maxmemory session store REDIS_EVICT_71",
+    "expected_error_code": "REDIS_EVICT_71"
+  },
+  {
+    "query": "mTLS handshake failed pharmacy API expired certificate TLS_CERT_525",
+    "expected_error_code": "TLS_CERT_525"
+  },
+  {
+    "query": "Appointment reminder email 421 rate limit SES SMTP_RELAY_421",
+    "expected_error_code": "SMTP_RELAY_421"
+  },
+  {
+    "query": "Kibana log search unassigned shards cluster RED ES_SHARD_991",
+    "expected_error_code": "ES_SHARD_991"
+  },
+  {
+    "query": "LIS Windows bridge IM002 Data source name not found ODBC_DRV_204",
+    "expected_error_code": "ODBC_DRV_204"
+  },
+  {
+    "query": "specimen-tracking gRPC DEADLINE_EXCEEDED timeout GRPC_DEAD_504",
+    "expected_error_code": "GRPC_DEAD_504"
+  },
+  {
+    "query": "Mobile phlebotomy login TokenUsedBeforeIssued clock drift JWT_SKEW_409",
+    "expected_error_code": "JWT_SKEW_409"
+  },
+  {
+    "query": "Nightly EDI 837 SFTP upload broken pipe SFTP_DROP_612",
+    "expected_error_code": "SFTP_DROP_612"
+  },
+  {
+    "query": "React portal blocked CORS preflight OPTIONS 405 /api/v2/orders CORS_API_405",
+    "expected_error_code": "CORS_API_405"
+  },
+  {
+    "query": "Postgres disk 98% pg_wal inactive replication slot PG_WAL_998",
+    "expected_error_code": "PG_WAL_998"
+  },
+  {
+    "query": "Discharge summary PDF garbled Unicode characters WeasyPrint PDF_FONT_311",
+    "expected_error_code": "PDF_FONT_311"
+  },
+  {
+    "query": "Billing webhook rejected HMAC signature mismatch WEBHOOK_SIG_401",
+    "expected_error_code": "WEBHOOK_SIG_401"
+  }
+]

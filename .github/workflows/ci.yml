@@ -1,0 +1,35 @@
+name: Healthcare ITSM Copilot CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: testpassword
+      POSTGRES_DB: itsm_db
+      GEMINI_API_KEY: dummy_ci_key
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies & spaCy model
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m spacy download en_core_web_sm
+
+      - name: Run Unit & Guardrail Tests
+        run: pytest -v
+
+      - name: Verify Docker Image Build
+        run: docker build -t healthcare-itsm-copilot:ci .
