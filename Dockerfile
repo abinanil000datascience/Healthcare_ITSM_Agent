@@ -8,7 +8,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl \
 
 # Install Python dependencies first (maximizes Docker layer caching)
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt \
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
+    && pip install --no-cache-dir -r requirements.txt \
     && python -m spacy download en_core_web_sm
 
 # Copy application code
