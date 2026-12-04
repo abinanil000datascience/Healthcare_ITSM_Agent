@@ -29,7 +29,7 @@ flowchart LR
 
 ## Tech stack
 
-Python 3.12, FastAPI, Pydantic v2, SQLAlchemy, PostgreSQL 16 + pgvector, sentence-transformers (`all-MiniLM-L6-v2`, 384 dim), Presidio, spaCy, Google Gemini API (`google-genai`), Langfuse, RAGAS, Streamlit, pytest, Docker, Docker Compose, GitHub Actions, Jenkins.
+Python 3.12, FastAPI, Pydantic v2, SQLAlchemy, PostgreSQL 16 + pgvector, sentence-transformers (`all-MiniLM-L6-v2`, 384 dim), Presidio, spaCy, Google Gemini API (`google-genai`), Langfuse, RAGAS, Streamlit, pytest, Docker, Docker Compose, AWS EC2 (Ubuntu), GitHub Actions, Jenkins.
 
 ## Project structure
 
@@ -114,7 +114,7 @@ python benchmarks/benchmark_retrieval.py
 python benchmarks/eval_ragas.py        # needs GEMINI_API_KEY, exits non-zero if the gate fails
 ```
 
-**Setup:** 10,000 synthetic tickets, 20 golden queries, 384-dim embeddings, HNSW `m=16, ef_construction=64`. Hardware: `[fill in CPU / RAM]`.
+**Setup:** 10,000 synthetic tickets, 20 golden queries, 384-dim embeddings, HNSW `m=16, ef_construction=64`. Hardware: 11th Gen Intel Core i5-1135G7 (Windows, local Docker).
 
 **Latency, top-5 cosine search**
 
@@ -147,11 +147,11 @@ python benchmarks/eval_ragas.py        # needs GEMINI_API_KEY, exits non-zero if
 
 ## Deploying on AWS EC2 (Ubuntu)
 
-1. Launch an Ubuntu instance (`[fill in instance type]`) with enough disk: the image pulls PyTorch and models.
-2. Install Docker and the Compose plugin, clone the repo, create `.env`.
-3. Security group: allow SSH from your IP only, and port 8000 only for the clients that need it. **Do not open 5432 to the internet** (and remove the `5432:5432` port mapping from `docker-compose.yml` for production).
+1. Launch an Ubuntu 22.04 instance (`t3.micro`, 1 GB RAM, 20 GB EBS volume). The `Dockerfile` installs CPU-only PyTorch (`--index-url https://download.pytorch.org/whl/cpu`) to avoid pulling ~3.5 GB of unused NVIDIA CUDA libraries and exhausting disk space.
+2. Install Docker and the Compose plugin, clone the repo, and create `.env` (`chmod 600 .env`).
+3. Security group: allow SSH (port 22) from your IP only, and port 8000 only for the clients that need it. **Do not open 5432 to the internet** (and remove the `5432:5432` port mapping from `docker-compose.yml` for production).
 4. `docker compose up -d --build`, then run the init and ingest commands above.
-5. Add swap if the instance has little RAM (`[fill in what you used]`).
+5. Add swap if the instance has little RAM (configured a 2 GB persistent swap file via `fallocate`, `mkswap`, `swapon`, and `/etc/fstab` to prevent OOM kills on `t3.micro`).
 
 ## Limitations
 
@@ -159,14 +159,14 @@ python benchmarks/eval_ragas.py        # needs GEMINI_API_KEY, exits non-zero if
 - The prompt-injection filter is a small set of regexes. It will miss paraphrased attacks.
 - PII redaction (NER plus patterns) can miss entities and can over-redact technical terms. A tech allow-list reduces this. It is not a compliance control.
 - The API has no authentication or rate limiting yet.
-- The Dockerfile uses the default PyTorch build, so the image is large, and it runs as root.
+- The container currently runs as root (CPU-only PyTorch is already enabled to keep image size down).
 - Langfuse SDK is pinned to v2 (`<3.0`). Check the Gemini model id in `.env.example` against Google's current model list.
 - There is no fine-tuned model in this repository. Generation uses the Gemini API.
 
 ## Roadmap
 
 - Larger golden set (50+ queries) and 50+ RAGAS samples, add context precision, run the gate in CI.
-- API key auth, rate limiting, non-root and CPU-only Docker image.
+- API key auth, rate limiting, and a non-root container user in the `Dockerfile`.
 - Redis semantic cache, OpenTelemetry tracing.
 - Deployment step in CI (build, push, deploy to EC2).
 - Optional: fine-tune a small open model on the synthetic tickets and compare cost and accuracy against the API model, with the training notebook committed.
