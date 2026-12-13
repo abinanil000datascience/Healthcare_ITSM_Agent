@@ -38,7 +38,7 @@ jobs:
         run: docker build -t healthcare-itsm-copilot:ci .
 
       - name: Scan Docker Image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           image-ref: "healthcare-itsm-copilot:ci"
           format: "table"
