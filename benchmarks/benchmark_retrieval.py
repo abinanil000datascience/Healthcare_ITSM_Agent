@@ -116,7 +116,7 @@ def main() -> None:
     print("\n1) Running Exact Scan vs HNSW Speedup Benchmark...")
     speed = benchmark_speedup(retriever, queries)
 
-    print("2) Running Quality Benchmark (Vector vs Hybrid RRF vs Hybrid + BGE Reranker)...")
+    print("2) Running Quality Benchmark (Vector vs Hybrid RRF vs Hybrid + ms-marco-MiniLM-L-6-v2)...")
     quality = benchmark_quality(retriever, queries)
 
     report = {

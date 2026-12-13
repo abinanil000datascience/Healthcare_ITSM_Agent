@@ -1,4 +1,4 @@
-name: Healthcare ITSM Copilot CI
+name: Healthcare ITSM Copilot CI/CD
 
 on:
   push:
@@ -7,7 +7,8 @@ on:
     branches: [ main ]
 
 jobs:
-  test-and-build:
+  ci:
+    name: Test, Build & Security Scan
     runs-on: ubuntu-latest
     env:
       POSTGRES_USER: postgres
@@ -21,15 +22,57 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: "pip"
 
-      - name: Install dependencies & spaCy model
+      - name: Install CPU-only PyTorch, dependencies & spaCy model
         run: |
           pip install --upgrade pip
+          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
           python -m spacy download en_core_web_sm
 
       - name: Run Unit & Guardrail Tests
         run: pytest -v
 
-      - name: Verify Docker Image Build
+      - name: Build Docker Image
         run: docker build -t healthcare-itsm-copilot:ci .
+
+      - name: Scan Docker Image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "healthcare-itsm-copilot:ci"
+          format: "table"
+          severity: "CRITICAL,HIGH"
+          exit-code: "0"
+
+  deploy-ec2:
+    name: Deploy to AWS EC2
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH into EC2, Pull, Rebuild & Smoke Test
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            cd ~/Healthcare_ITSM_Agent
+            git pull origin main
+            docker compose up -d --build
+            docker image prune -f
+
+            # Wait up to 30s for FastAPI to pass /health smoke test
+            for i in $(seq 1 10); do
+              if curl -sf http://localhost:8000/health > /dev/null; then
+                echo "Smoke test passed: /health is 200 OK"
+                exit 0
+              fi
+              echo "Waiting for API to become healthy ($i/10)..."
+              sleep 3
+            done
+            echo "Smoke test FAILED! Dumping last 50 API logs:"
+            docker logs --tail 50 itsm_copilot_api
+            exit 1

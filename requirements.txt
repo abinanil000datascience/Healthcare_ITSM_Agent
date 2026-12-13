@@ -18,3 +18,4 @@ ragas>=0.2.6
 langchain-google-genai>=2.0.0
 langchain-huggingface>=0.1.0
 datasets>=3.0.0
+prometheus-fastapi-instrumentator>=7.0.0
